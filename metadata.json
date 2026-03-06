@@ -1,0 +1,5 @@
+{
+  "name": "Vakit & Kıble",
+  "description": "Namaz vakitleri takibi ve kıble yönü bulma uygulaması.",
+  "requestFramePermissions": ["geolocation"]
+}
