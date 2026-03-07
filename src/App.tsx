@@ -20,7 +20,7 @@ import {
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { TURKISH_CITIES, type PrayerTimes, type ReminderConfig, DEFAULT_REMINDERS } from './constants';
-import { fetchPrayerTimes, getNextPrayer } from './services/prayerService';
+import { fetchPrayerTimes, getNextPrayerWithDate } from './services/prayerService';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -53,6 +53,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'vakitler' | 'kible' | 'ayarlar'>('vakitler');
   const [qiblaDirection, setQiblaDirection] = useState<number | null>(null);
   const [deviceHeading, setDeviceHeading] = useState<number>(0);
+  const [countdown, setCountdown] = useState<string>("");
   
   // Reminder Settings
   const [reminders, setReminders] = useState<ReminderConfig>(() => {
@@ -154,8 +155,36 @@ export default function App() {
 
   const nextPrayer = useMemo(() => {
     if (!data) return null;
-    return getNextPrayer(data.timings);
+    return getNextPrayerWithDate(data.timings);
   }, [data]);
+
+  // Countdown effect
+  useEffect(() => {
+    if (!nextPrayer) return;
+
+    const updateCountdown = () => {
+      const now = new Date();
+      const diff = nextPrayer.date.getTime() - now.getTime();
+
+      if (diff <= 0) {
+        setCountdown("00:00:00");
+        // Reload data if prayer time passed
+        loadData();
+        return;
+      }
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      const pad = (n: number) => n.toString().padStart(2, '0');
+      setCountdown(`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`);
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    return () => clearInterval(interval);
+  }, [nextPrayer]);
 
   const prayerList = useMemo(() => {
     if (!data) return [];
@@ -215,8 +244,12 @@ export default function App() {
                   <div className="relative z-10">
                     <p className="text-emerald-100 font-medium uppercase tracking-wider text-sm mb-1">Sıradaki Vakit</p>
                     <h2 className="text-4xl font-bold mb-2">{nextPrayer.name}</h2>
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex items-baseline justify-between gap-2">
                       <span className="text-5xl font-black tracking-tighter">{nextPrayer.time}</span>
+                      <div className="flex flex-col items-end">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Kalan Süre</span>
+                        <span className="text-2xl font-mono font-bold tabular-nums">{countdown}</span>
+                      </div>
                     </div>
                   </div>
                   <div className="absolute -right-8 -bottom-8 opacity-10">

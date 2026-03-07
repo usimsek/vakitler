@@ -16,7 +16,7 @@ export async function fetchQibla(lat: number, lng: number): Promise<number> {
   return data.data.direction;
 }
 
-export function getNextPrayer(timings: PrayerTimes): { name: string; time: string } {
+export function getNextPrayerWithDate(timings: PrayerTimes): { name: string; time: string; date: Date } {
   const now = new Date();
   const prayerNames: (keyof PrayerTimes)[] = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const prayerLabels: Record<string, string> = {
@@ -37,10 +37,15 @@ export function getNextPrayer(timings: PrayerTimes): { name: string; time: strin
     prayerTime.setHours(hours, minutes, 0, 0);
 
     if (prayerTime > now) {
-      return { name: prayerLabels[name], time: timings[name] };
+      return { name: prayerLabels[name], time: timings[name], date: prayerTime };
     }
   }
 
   // If all prayers today have passed, the next one is Fajr tomorrow
-  return { name: "İmsak", time: timings.Fajr };
+  const [hours, minutes] = timings.Fajr.split(":").map(Number);
+  const tomorrowFajr = new Date();
+  tomorrowFajr.setDate(tomorrowFajr.getDate() + 1);
+  tomorrowFajr.setHours(hours, minutes, 0, 0);
+  
+  return { name: "İmsak", time: timings.Fajr, date: tomorrowFajr };
 }
